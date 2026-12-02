@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Link, Route, Routes } from "react-router-dom";
 import LanguagePrompt from "./components/LanguagePrompt";
 import Navbar from "./components/Navbar";
@@ -17,8 +18,13 @@ import NotFound from "./pages/NotFound";
 import Orders from "./pages/Orders";
 import Policy from "./pages/Policy";
 import ProductDetail from "./pages/ProductDetail";
-import Register from "./pages/Register";
 import SellerDashboard from "./pages/SellerDashboard";
+import { Loading } from "./components/States";
+
+// Sign-up pulls in the Supabase library (email verification), which is large.
+// Loading it only on /register keeps every other page fast, and a problem there
+// can no longer take the whole site down.
+const Register = lazy(() => import("./pages/Register"));
 
 export default function App() {
   return (
@@ -33,7 +39,7 @@ export default function App() {
           <Route path="/artisans" element={<Artisans />} />
           <Route path="/artisan/:id" element={<ArtisanProfile />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          <Route path="/register" element={<Suspense fallback={<Loading />}><Register /></Suspense>} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/features" element={<Features />} />
           <Route path="/policy/:slug" element={<Policy />} />

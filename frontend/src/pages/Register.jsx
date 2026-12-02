@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ErrorBox, Notice } from "../components/States";
 import { useAuth } from "../context/AuthContext";
 import { useLang } from "../i18n";
-import { supabaseClient } from "../lib/supabase";
+import { friendlyAuthError, supabaseClient } from "../lib/supabase";
 
 export default function Register() {
   const { register } = useAuth();
@@ -13,10 +13,20 @@ export default function Register() {
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [verifiedEmail, setVerifiedEmail] = useState("");
+  // Short-lived proof from Supabase that this email was verified. The backend
+  // re-checks it, so the verification cannot be skipped by calling the API directly.
+  const [verifyToken, setVerifyToken] = useState("");
+  const [cooldown, setCooldown] = useState(0); // seconds before another code may be requested
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [otpBusy, setOtpBusy] = useState(false);
+
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const timer = setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const isArtisan = form.role === "artisan";
@@ -24,6 +34,7 @@ export default function Register() {
   const isEmailVerified = Boolean(normalizedEmail) && verifiedEmail === normalizedEmail;
 
   const sendOtp = async () => {
+    if (cooldown > 0) return;
     if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
       setError("Please enter a valid email address first.");
       return;
@@ -39,9 +50,10 @@ export default function Register() {
       });
       if (sendError) throw sendError;
       setOtpSent(true);
+      setCooldown(60);
       setNotice("If this email can sign up, a one-time code has been sent. Check your inbox and spam folder.");
     } catch (err) {
-      setError(err.message || "Could not send the verification code. Please try again.");
+      setError(friendlyAuthError(err, "Could not send the verification code. Please try again."));
     } finally {
       setOtpBusy(false);
     }
@@ -57,24 +69,35 @@ export default function Register() {
     setError("");
     setNotice("");
     try {
-      const { error: verifyError } = await supabaseClient.auth.verifyOtp({
+      const { data, error: verifyError } = await supabaseClient.auth.verifyOtp({
         email: normalizedEmail,
         token: otp.trim(),
         type: "email",
       });
       if (verifyError) throw verifyError;
+      const accessToken = data?.session?.access_token;
+      if (!accessToken) throw new Error("Verification did not complete. Request a new code and try again.");
 
+      setVerifyToken(accessToken);
       setVerifiedEmail(normalizedEmail);
       setOtpSent(false);
       setOtp("");
+      setCooldown(0);
       setNotice("Email verified. Complete the form to create your account and password.");
-      // Supabase is used here for first-sign-up email verification only. The
-      // marketplace keeps using its existing email/password authentication.
-      await supabaseClient.auth.signOut();
     } catch (err) {
-      setError(err.message || "That code could not be verified. Request a new one and try again.");
+      setError(friendlyAuthError(err, "That code could not be verified. Request a new one and try again."));
+      return;
     } finally {
       setOtpBusy(false);
+    }
+
+    // Supabase is used for email verification only; the marketplace keeps its own
+    // email/password login. Clear the local Supabase session (scope "local" keeps
+    // the proof valid for the backend check). A failure here is harmless.
+    try {
+      await supabaseClient.auth.signOut({ scope: "local" });
+    } catch {
+      /* nothing to clean up */
     }
   };
 
@@ -95,11 +118,22 @@ export default function Register() {
     setError("");
     setNotice("");
     try {
-      const payload = { name: form.name.trim(), email: normalizedEmail, password: form.password, role: form.role };
+      const payload = {
+        name: form.name.trim(),
+        email: normalizedEmail,
+        password: form.password,
+        role: form.role,
+        email_verification_token: verifyToken,
+      };
       if (isArtisan) Object.assign(payload, { craft: form.craft, city: form.city, state: form.state, bio: form.bio });
       const user = await register(payload);
       navigate(user.role === "artisan" ? "/seller" : "/", { replace: true });
     } catch (err) {
+      // The proof expires after a while; send the person back to the code step.
+      if (err.status === 400 && /verif/i.test(err.message)) {
+        setVerifiedEmail("");
+        setVerifyToken("");
+      }
       setError(err.message);
     } finally {
       setBusy(false);
@@ -110,8 +144,10 @@ export default function Register() {
     const email = event.target.value;
     setForm((current) => ({ ...current, email }));
     setVerifiedEmail("");
+    setVerifyToken("");
     setOtpSent(false);
     setOtp("");
+    setCooldown(0);
     setNotice("");
   };
 
@@ -129,8 +165,8 @@ export default function Register() {
         </label>
         {!isEmailVerified && (
           <>
-            <button type="button" className="btn btn-outline" onClick={sendOtp} disabled={otpBusy}>
-              {otpBusy && !otpSent ? "Sending code..." : "Send email code"}
+            <button type="button" className="btn btn-outline" onClick={sendOtp} disabled={otpBusy || cooldown > 0}>
+              {otpBusy ? "Please wait..." : cooldown > 0 ? `Resend code in ${cooldown}s` : otpSent ? "Resend code" : "Send email code"}
             </button>
             {otpSent && (
               <>

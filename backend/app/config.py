@@ -58,6 +58,16 @@ class Settings:
     # In production it defaults to allowing any *.vercel.app address.
     CORS_ORIGIN_REGEX: str = _cors_regex()
 
+    # Email verification at sign-up (the frontend sends a one-time code through Supabase).
+    # The URL and publishable key are public by design (they are also in the browser bundle).
+    # Never put a Supabase service_role / secret key here or anywhere in git.
+    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "https://fgszkmkrtoahlhykqwbp.supabase.co").strip().rstrip("/")
+    SUPABASE_PUBLISHABLE_KEY: str = os.getenv(
+        "SUPABASE_PUBLISHABLE_KEY", "sb_publishable_wuQMeEqi0BbMhb4lSmdF4Q_-J1WkARe"
+    ).strip()
+    # Set REQUIRE_EMAIL_VERIFICATION=false only for local testing without Supabase.
+    REQUIRE_EMAIL_VERIFICATION: bool = _flag("REQUIRE_EMAIL_VERIFICATION", True)
+
     UPLOAD_DIR: Path = (BASE_DIR / os.getenv("UPLOAD_DIR", "uploads")).resolve()
     MAX_UPLOAD_MB: int = int(os.getenv("MAX_UPLOAD_MB", "5"))
 

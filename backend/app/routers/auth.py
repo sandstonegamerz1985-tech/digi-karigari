@@ -10,6 +10,7 @@ from ..deps import get_current_user
 from ..models import ArtisanProfile, User
 from ..security import create_token, hash_password, verify_password
 from ..serializers import serialize_user
+from ..services.email_verification_service import require_verified_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -24,6 +25,8 @@ class RegisterIn(BaseModel):
     city: Optional[str] = Field(default=None, max_length=80)
     state: Optional[str] = Field(default="", max_length=80)
     bio: Optional[str] = Field(default="", max_length=600)
+    # Proof from Supabase that the email was verified with a one-time code (checked server-side).
+    email_verification_token: Optional[str] = Field(default=None, max_length=4096)
 
     @model_validator(mode="after")
     def artisan_needs_details(self):
@@ -40,6 +43,8 @@ class LoginIn(BaseModel):
 @router.post("/register", status_code=201)
 def register(data: RegisterIn, db: Session = Depends(get_db)):
     email = data.email.lower().strip()
+    # Verify first, so only the real owner of the address learns whether it is already registered.
+    require_verified_email(email, data.email_verification_token)
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
     user = User(name=data.name.strip(), email=email, password_hash=hash_password(data.password), role=data.role)

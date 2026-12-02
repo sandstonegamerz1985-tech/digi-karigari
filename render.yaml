@@ -29,6 +29,14 @@ services:
       # Lets any *.vercel.app address (including preview URLs) call the API.
       - key: CORS_ORIGIN_REGEX
         value: https://.*\.vercel\.app
+      # Email verification at sign-up. The URL and publishable key are public values; the backend
+      # uses them to double-check the one-time-code proof that the browser gets from Supabase.
+      - key: SUPABASE_URL
+        value: https://fgszkmkrtoahlhykqwbp.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_wuQMeEqi0BbMhb4lSmdF4Q_-J1WkARe
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "true"
       - key: AI_PROVIDER
         value: mock
       # To use the real AI: set AI_PROVIDER=gemini and add GEMINI_API_KEY in the dashboard.

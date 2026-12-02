@@ -279,12 +279,29 @@ Render dashboard > your service > Environment, add these as **service** variable
 only in Render, never in GitHub or in the frontend. Live AI calls may be billed or rate-limited on your own Google account.
 Check it worked: open the Add listing form as an approved artisan; the AI box should say "AI is connected (Google Gemini)" instead of "DEMO MODE".
 
+### Email verification at sign-up (Supabase)
+New accounts verify their email with a 6-digit code sent through Supabase. The browser gets a short-lived
+proof from Supabase and the backend **re-checks it** before creating the account, so the check cannot be
+skipped by calling the API directly. Supabase is used for this one step only; login stays email + password.
+The Supabase URL and *publishable* key are public by design; never put a `service_role`/secret key in this repo.
+
+Things to set in the **Supabase dashboard** (these cannot be fixed from code):
+1. **Custom SMTP** (Authentication > Emails > SMTP Settings). Supabase's built-in email sender is for testing only:
+   it delivers just to addresses on your own Supabase team and has a very low hourly limit. Without custom SMTP,
+   real users will never receive a code. Brevo, Resend, or AWS SES all work.
+2. **Email templates** (Authentication > Emails > Templates). Both the **Magic Link** and **Confirm signup** templates
+   must show the code as plain text with `{{ .Token }}` (not inside a link). Otherwise people receive a link, not a code.
+3. Optional: Authentication > Providers > Email lets you change the code length/expiry. The sign-up form expects 6 digits.
+
+Local testing without Supabase: set `REQUIRE_EMAIL_VERIFICATION=false` in `backend/.env`.
+
 ### Quick deployment checklist
 - [ ] `https://<render>/api/health` shows ok
 - [ ] `https://<render>/docs` opens (API docs)
 - [ ] Vercel has `VITE_API_URL` set, and the site was redeployed after setting it
 - [ ] Render `CORS_ORIGINS` contains the exact Vercel address (`https://`, no trailing slash)
 - [ ] You can log in as `buyer@digikarigari-demo.com` / `demo1234`
+- [ ] Supabase has custom SMTP enabled and the email templates contain `{{ .Token }}` (otherwise sign-up codes never arrive)
 
 ---
 
@@ -312,4 +329,9 @@ Check it worked: open the Add listing form as an approved artisan; the AI box sh
 | AI error 502 | Check the key and model name; you can always fill the form by hand |
 | `npm install` fails | Check internet, Node 18+, and try deleting `node_modules` and running again |
 | Want a clean start | Stop the backend, delete `backend/digi_karigari.db`, run `python -m app.seed --reset` |
+| Sign-up: the verification code never arrives | Supabase's built-in email only sends to your own team's addresses. Enable **custom SMTP** in the Supabase dashboard (see section 9). Also check spam |
+| Sign-up: the email contains a link, not a 6-digit code | In Supabase > Authentication > Emails > Templates, put `{{ .Token }}` as plain text in both the **Magic Link** and **Confirm signup** templates |
+| Sign-up: "Too many codes were requested" | Supabase allows one code per address per minute and caps emails per hour. Wait a bit, or raise the limit after enabling custom SMTP |
+| Sign-up: "Your email verification has expired or does not match" | Verification is only valid for a short while and only for the exact email typed. Verify the email again, then create the account |
+| Sign-up: "The email verification service is unreachable" (503) | The backend could not reach Supabase. Check `SUPABASE_URL` on Render and Supabase's status page, then retry |
 
