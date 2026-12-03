@@ -26,6 +26,7 @@ export default function Catalog() {
   });
   const [formError, setFormError] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [showCategories, setShowCategories] = useState(false);
 
   // Suggested searches
   const { data: suggestionsData } = useFetch(() => api.searchSuggestions(), []);
@@ -91,7 +92,7 @@ export default function Catalog() {
     <div className="container section">
       <div className="section-head" style={{ marginBottom: "0.5rem" }}>
         <div>
-          <h1>Artisanal Marketplace</h1>
+          <h1 className="shop-title">Artisanal Marketplace</h1>
           <p className="muted small">
             Discover authentic handcrafted goods from master artisans across India. Search by natural descriptions, style, material, or occasion.
           </p>
@@ -172,18 +173,39 @@ export default function Catalog() {
         </div>
 
         <form onSubmit={submit} className="filters">
-          <label>
-            Category
-            <select
-              value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value })}
+          <div className="category-accordion">
+            <button
+              type="button"
+              className="category-accordion-toggle"
+              aria-expanded={showCategories}
+              onClick={() => setShowCategories((open) => !open)}
             >
-              <option value="">All Categories</option>
-              {(categories.data || []).map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </label>
+              <span>
+                <strong>Advanced Categories</strong>
+                <span className="category-accordion-summary">
+                  {form.category || "All Categories"}
+                  {" · "}
+                  {categories.data?.length || 0} available
+                </span>
+              </span>
+              <span aria-hidden="true">{showCategories ? "▲" : "▼"}</span>
+            </button>
+
+            {showCategories && (
+              <label className="category-accordion-content">
+                Category
+                <select
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                >
+                  <option value="">All Categories</option>
+                  {(categories.data || []).map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
 
           <label>
             Min Price (₹)
