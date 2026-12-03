@@ -38,19 +38,89 @@ export default function Home() {
           sectionLabel: "Handmade crafts by artisans",
         };
 
-  // High-quality craft images for the Visual Grid
-  const categoryImages = [
-    "https://images.unsplash.com/photo-1610708688463-548c7fb4e3cb?auto=format&fit=crop&w=600&q=80", // Pottery
-    "https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=600&q=80", // Textiles
-    "https://images.unsplash.com/photo-1515562141207-7a8ef25ce98c?auto=format&fit=crop&w=600&q=80", // Jewelry
-    "https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=600&q=80", // Woodwork
-    "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=600&q=80", // Painting/Art
-    "https://images.unsplash.com/photo-1558904541-efa843a96f0f?auto=format&fit=crop&w=600&q=80", // Basketry/Weaving
-  ];
+  const categoryArtwork = (category) => {
+    const name = category.toLowerCase();
+    if (/pottery|ceramic|terracotta|clay/.test(name)) return "/images/craft-pottery.svg";
+    if (/textile|fabric|cloth|weav|embroid|handloom|apparel/.test(name)) return "/images/craft-textiles.svg";
+    if (/jewel|ornament|accessor/.test(name)) return "/images/craft-jewelry.svg";
+    if (/wood|carv|furniture/.test(name)) return "/images/craft-woodwork.svg";
+    if (/paint|art|canvas/.test(name)) return "/images/craft-painting.svg";
+    if (/basket|cane|bamboo/.test(name)) return "/images/craft-weaving.svg";
+    if (/metal|brass|copper|bell/.test(name)) return "/images/craft-metalwork.svg";
+    return "/images/craft-general.svg";
+  };
 
   return (
     <>
       <style>{`
+        .artisan-story {
+          display: grid;
+          grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.92fr);
+          align-items: center;
+          gap: clamp(1.5rem, 5vw, 4.5rem);
+          padding-block: clamp(2rem, 5vw, 4rem);
+        }
+        .artisan-story__image-wrap {
+          position: relative;
+          overflow: hidden;
+          min-height: 330px;
+          border-radius: 24px;
+          background: #ead7ba;
+          box-shadow: 0 18px 40px rgba(55, 37, 23, 0.14);
+        }
+        .artisan-story__image {
+          display: block;
+          width: 100%;
+          height: 100%;
+          min-height: 330px;
+          object-fit: cover;
+        }
+        .artisan-story__stamp {
+          position: absolute;
+          left: 1rem;
+          bottom: 1rem;
+          padding: 0.45rem 0.8rem;
+          border: 1px solid rgba(255,255,255,0.72);
+          border-radius: 999px;
+          background: rgba(30, 42, 90, 0.88);
+          color: #fff;
+          font-size: 0.8rem;
+          font-weight: 700;
+        }
+        .artisan-story__copy { max-width: 500px; }
+        .artisan-story__eyebrow {
+          margin: 0 0 0.65rem;
+          color: var(--saffron-dark);
+          font-size: 0.78rem;
+          font-weight: 800;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+        }
+        .artisan-story__copy h2 {
+          margin-bottom: 0.8rem;
+          color: var(--indigo);
+          font-size: clamp(1.8rem, 4vw, 3rem);
+          line-height: 1.12;
+        }
+        .artisan-story__copy > p:not(.artisan-story__eyebrow) {
+          margin: 0 0 1.4rem;
+          color: var(--muted);
+          font-size: 1.05rem;
+        }
+        .artisan-story__button { min-width: 170px; }
+        @media (max-width: 760px) {
+          .artisan-story {
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+          }
+          .artisan-story__image-wrap,
+          .artisan-story__image {
+            min-height: 0;
+            aspect-ratio: 4 / 3;
+          }
+          .artisan-story__copy { max-width: none; }
+        }
+
         /* --- HERO CSS --- */
         .dk-hero {
           position: relative;
@@ -324,6 +394,38 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="container section artisan-story">
+          <div className="artisan-story__image-wrap">
+            <img
+              className="artisan-story__image"
+              src="/images/artisan-handcraft.svg"
+              alt={lang === "hi"
+                ? "एक कारीगर हाथ से मिट्टी का बर्तन बनाते हुए"
+                : "An artisan shaping a handmade clay pot on a pottery wheel"}
+              loading="lazy"
+            />
+            <span className="artisan-story__stamp">
+              {lang === "hi" ? "हाथों से बना" : "Made by hand"}
+            </span>
+          </div>
+          <div className="artisan-story__copy">
+            <p className="artisan-story__eyebrow">
+              {lang === "hi" ? "हर रचना के पीछे एक कारीगर" : "A maker behind every piece"}
+            </p>
+            <h2>
+              {lang === "hi" ? "कारीगरी को करीब से जानें" : "Crafted slowly. Made to last."}
+            </h2>
+            <p>
+              {lang === "hi"
+                ? "कारीगरों की कहानियां जानें और उन हुनरमंद हाथों से सीधे खरीदें जो हर वस्तु को खास बनाते हैं।"
+                : "Meet the skilled hands behind every detail, and discover thoughtful handmade pieces directly from the people who create them."}
+            </p>
+            <Link to="/artisans" className="btn artisan-story__button">
+              {lang === "hi" ? "कारीगरों से मिलें" : "Meet the artisans"}
+            </Link>
+          </div>
+        </section>
+
         {/* --- VISUAL GRID CATEGORIES SECTION --- */}
         <section className="container section">
           <div className="section-head">
@@ -332,9 +434,7 @@ export default function Home() {
           </div>
 
           <div className="craft-visual-grid">
-            {(categories.data || []).map((category, index) => {
-              // Loop through the images array so each category gets a beautiful background
-              const bgImage = categoryImages[index % categoryImages.length];
+            {(categories.data || []).map((category) => {
 
               return (
                 <Link
