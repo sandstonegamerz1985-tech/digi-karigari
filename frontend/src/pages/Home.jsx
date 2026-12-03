@@ -38,9 +38,20 @@ export default function Home() {
           sectionLabel: "Handmade crafts by artisans",
         };
 
+  // High-quality craft images for the Visual Grid
+  const categoryImages = [
+    "https://images.unsplash.com/photo-1610708688463-548c7fb4e3cb?auto=format&fit=crop&w=600&q=80", // Pottery
+    "https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=600&q=80", // Textiles
+    "https://images.unsplash.com/photo-1515562141207-7a8ef25ce98c?auto=format&fit=crop&w=600&q=80", // Jewelry
+    "https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?auto=format&fit=crop&w=600&q=80", // Woodwork
+    "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=600&q=80", // Painting/Art
+    "https://images.unsplash.com/photo-1558904541-efa843a96f0f?auto=format&fit=crop&w=600&q=80", // Basketry/Weaving
+  ];
+
   return (
     <>
       <style>{`
+        /* --- HERO CSS --- */
         .dk-hero {
           position: relative;
           isolation: isolate;
@@ -160,6 +171,77 @@ export default function Home() {
           font-size: 0.92rem;
         }
 
+        /* --- VISUAL GRID CATEGORIES CSS --- */
+        .craft-visual-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+          gap: 1.25rem;
+          margin-top: 1.5rem;
+        }
+
+        .craft-image-card {
+          position: relative;
+          height: 160px;
+          border-radius: 12px;
+          overflow: hidden;
+          display: flex;
+          align-items: flex-end;
+          text-decoration: none;
+          background-size: cover;
+          background-position: center;
+          transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .craft-image-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .craft-image-card::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 50%, rgba(0,0,0,0.05) 100%);
+          transition: background 0.3s ease;
+        }
+
+        .craft-image-card:hover::before {
+          background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.4) 50%, rgba(0,0,0,0.15) 100%);
+        }
+
+        .craft-image-overlay {
+          position: relative;
+          z-index: 2;
+          padding: 1.25rem;
+          width: 100%;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          color: #fff;
+        }
+
+        .craft-image-overlay h3 {
+          margin: 0;
+          font-size: 1.25rem;
+          font-weight: 600;
+          letter-spacing: 0.02em;
+          text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+          color: #fff; /* Override any global link colors */
+        }
+
+        .craft-arrow {
+          opacity: 0;
+          transform: translateX(-10px);
+          transition: all 0.3s ease;
+          font-size: 1.2rem;
+          color: #ffd18f;
+        }
+
+        .craft-image-card:hover .craft-arrow {
+          opacity: 1;
+          transform: translateX(0);
+        }
+
         @media (max-width: 640px) {
           .dk-hero {
             min-height: max(560px, 76svh);
@@ -190,6 +272,10 @@ export default function Home() {
 
           .dk-hero__button {
             width: min(100%, 320px);
+          }
+          
+          .craft-visual-grid {
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
           }
         }
       `}</style>
@@ -238,22 +324,32 @@ export default function Home() {
           </div>
         </section>
 
+        {/* --- VISUAL GRID CATEGORIES SECTION --- */}
         <section className="container section">
           <div className="section-head">
             <h2>{t("home.categories")}</h2>
             <Link to="/shop">{t("home.viewAll")}</Link>
           </div>
 
-          <div className="grid grid-3">
-            {(categories.data || []).map((category) => (
-              <Link
-                key={category}
-                to={`/shop?category=${encodeURIComponent(category)}`}
-                className="card card-body"
-              >
-                <h3>{category}</h3>
-              </Link>
-            ))}
+          <div className="craft-visual-grid">
+            {(categories.data || []).map((category, index) => {
+              // Loop through the images array so each category gets a beautiful background
+              const bgImage = categoryImages[index % categoryImages.length];
+
+              return (
+                <Link
+                  key={category}
+                  to={`/shop?category=${encodeURIComponent(category)}`}
+                  className="craft-image-card"
+                  style={{ backgroundImage: `url(${bgImage})` }}
+                >
+                  <div className="craft-image-overlay">
+                    <h3>{category}</h3>
+                    <span className="craft-arrow">→</span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </section>
 
