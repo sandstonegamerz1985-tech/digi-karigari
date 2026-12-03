@@ -441,7 +441,7 @@ export default function Home() {
                   key={category}
                   to={`/shop?category=${encodeURIComponent(category)}`}
                   className="craft-image-card"
-                  style={{ backgroundImage: `url(${bgImage})` }}
+                  style={{ backgroundImage: `url(${categoryArtwork(category)})` }}
                 >
                   <div className="craft-image-overlay">
                     <h3>{category}</h3>
