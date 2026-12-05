@@ -91,14 +91,6 @@ export default function Register() {
       setOtpBusy(false);
     }
 
-    // Supabase is used for email verification only; the marketplace keeps its own
-    // email/password login. Clear the local Supabase session (scope "local" keeps
-    // the proof valid for the backend check). A failure here is harmless.
-    try {
-      await supabaseClient.auth.signOut({ scope: "local" });
-    } catch {
-      /* nothing to clean up */
-    }
   };
 
   const validate = () => {
